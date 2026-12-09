@@ -1,4 +1,4 @@
-# Presence for GAS
+# Home Presence for Google Apps Script
 
 [日本語のセットアップ手順](README.ja.md)
 
