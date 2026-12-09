@@ -31,7 +31,7 @@
 
 ## 3. Alexaの定型アクションを設定する
 
-Alexaアプリで帰宅・外出用の定型アクションを用意します。この連携は非公式のAlexa APIを使い、日本のAmazonアカウント向けです。Windows版実行ファイルが起動しない場合は、[alexa-cookie-cli](https://github.com/adn77/alexa-cookie-cli) のソースをNode.jsで起動できます。日本向けログインが認証完了後に止まる場合は、[日本アカウント向けの事例](https://zenn.dev/ai_daigakusei/articles/alexa-speak-from-pc-japan)を参照してください。Amazonのログイン仕様が変わると、再認証や対応が必要になる場合があります。
+Alexaアプリで帰宅・外出用の定型アクションを用意します。この連携は非公式のAlexa APIを使い、日本のAmazonアカウント向けです。
 
 | プロパティ | 値の取得・設定方法 |
 | --- | --- |
@@ -39,6 +39,24 @@ Alexaアプリで帰宅・外出用の定型アクションを用意します。
 | `ALEXA_HOME_ROUTINE` | Alexaアプリで作成した帰宅用の定型アクション名。例 `帰宅`。 |
 | `ALEXA_AWAY_ROUTINE` | Alexaアプリで作成した外出用の定型アクション名。例 `外出`。 |
 | `ALEXA_ECHO_NAME` | 定型アクションがEchoを必要とする場合に設定します。Alexaアプリのデバイス詳細に表示される名前を入力します。 |
+
+#### Alexa のリフレッシュトークンを取得する
+
+Git と対応する Node.js LTS（例として Node.js 24）が入ったパソコンで、PowerShell またはターミナルから以下を実行します。日本の Amazon アカウント用のログイン画面がローカルに立ち上がります。
+
+```sh
+git clone https://github.com/adn77/alexa-cookie-cli.git
+cd alexa-cookie-cli
+npm ci --omit=dev
+node ./alexa-cookie-cli.js -p amazon.co.jp -b amazon.co.jp -a ja_JP -L ja-JP -B 127.0.0.1 -P 18080
+```
+
+1. ターミナルを開いたまま、同じパソコンのブラウザで CLI が表示した URL（通常は `http://127.0.0.1:18080/`）を開きます。
+2. Alexa の定型アクションを作成した Amazon.co.jp のアカウントでログインし、追加認証が表示されたら完了します。
+3. ターミナルに表示された `refreshToken:` の後ろの値をコピーし、Apps Script の **プロジェクトの設定 → スクリプト プロパティ** で `ALEXA_REFRESH_TOKEN` に設定します。トークンは他人と共有しないでください。
+4. Alexa アプリに表示されるとおりに定型アクション名を設定し、Apps Script エディタで `alexaCheckRoutines` を実行して、実行ログに定型アクション名が表示されることを確認します。
+
+Windows の実行ファイルで V8 バイトコードのエラーが出る場合は、上記の Node.js での起動方法を使います。ローカルページを開けない場合は、CLI が動いているかを確認し、CLI が表示したポートで開きます。ログイン後にトークンが出ない場合は、[日本の Amazon アカウントでの事例](https://zenn.dev/ai_daigakusei/articles/alexa-speak-from-pc-japan)を参照してください。
 
 定型アクション名を空欄にすると、そのイベントではAlexaを呼び出しません。
 
