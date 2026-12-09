@@ -39,14 +39,7 @@ function doPost(e) {
     return presenceResponse_({ ok: false, error: 'invalid_event' });
   }
   const store = PropertiesService.getScriptProperties();
-  const shortcutState = e.parameter && e.parameter.shortcut;
-  if (shortcutState !== undefined && shortcutState !== null) {
-    return presenceResponse_(receivePresenceShortcut_(store, shortcutState, body.deviceKey));
-  }
-  if (body.action === undefined || body.action === 'presence') {
-    return presenceResponse_(receivePresence_(store, body));
-  }
-  return presenceResponse_(presenceError_('invalid_action'));
+  return presenceResponse_(receivePresenceShortcut_(store, e.parameter?.shortcut, body.deviceKey));
 }
 
 function authenticatedPresenceAdmin_(store, body) {
@@ -72,47 +65,37 @@ function receivePresenceShortcut_(store, state, deviceKey) {
   }
   const personId = key.slice(0, separator);
   const token = key.slice(separator + 1);
-  return receivePresence_(store, { personId, token, state, occurredAt: new Date().toISOString() });
-}
-
-function receivePresence_(store, body) {
-  if (!validPresenceID_(body.personId) || typeof body.token !== 'string' ||
-      body.token.length < 32 || !['home', 'away'].includes(body.state) ||
-      typeof body.occurredAt !== 'string' ||
-      !/(Z|[+-][0-9]{2}:[0-9]{2})$/.test(body.occurredAt)) {
+  if (!validPresenceID_(personId) || !PRESENCE_HEX.test(token)) {
     return presenceError_('invalid_event');
   }
-  const at = Date.parse(body.occurredAt);
-  if (!Number.isFinite(at) || at > Date.now() + 5 * 60 * 1000) {
-    return presenceError_('invalid_timestamp');
-  }
-  if (!matchesPresenceMember_(presenceMember_(store, body.personId), body.token)) {
+  const at = Date.now();
+  if (!matchesPresenceMember_(presenceMember_(store, personId), token)) {
     return presenceError_('unauthorized');
   }
   return withPresenceLock_(() => {
     const props = store.getProperties();
     const members = presenceRoster_(props);
-    if (!matchesPresenceMember_(members.get(body.personId), body.token)) {
+    if (!matchesPresenceMember_(members.get(personId), token)) {
       return presenceError_('unauthorized');
     }
     const states = new Map([...members.keys()].map(id => [
       id, parsePresenceProperty_(props[PRESENCE_STATE_PREFIX + id]),
     ]));
-    const previous = states.get(body.personId);
-    const result = applyPresenceEvent_(states, body.personId, { state: body.state, at });
+    const previous = states.get(personId);
+    const result = applyPresenceEvent_(states, personId, { state, at });
     if (result.updated) {
-      store.setProperty(PRESENCE_STATE_PREFIX + body.personId, JSON.stringify(states.get(body.personId)));
+      store.setProperty(PRESENCE_STATE_PREFIX + personId, JSON.stringify(states.get(personId)));
     }
     const language = presenceOutputLanguage_(props[PRESENCE_OUTPUT_LANGUAGE]);
     if (result.trigger) {
       console.info(presenceText_('presence.trigger', language), result.trigger);
     }
     const spreadsheetId = props[PRESENCE_HISTORY_PROPERTY];
-    if (spreadsheetId && result.updated && previous?.state !== body.state) {
+    if (spreadsheetId && result.updated && previous?.state !== state) {
       try {
         const spreadsheet = SpreadsheetApp.openById(spreadsheetId);
-        const sheet = presenceHistorySheet_(spreadsheet, members.get(body.personId), language);
-        sheet.appendRow([new Date(at), body.state === 'home' ? presenceText_("presence.historyHome", language) : presenceText_("presence.historyAway", language)]);
+        const sheet = presenceHistorySheet_(spreadsheet, members.get(personId), language);
+        sheet.appendRow([new Date(at), state === 'home' ? presenceText_("presence.historyHome", language) : presenceText_("presence.historyAway", language)]);
         SpreadsheetApp.flush();
         result.historyLogged = true;
       } catch (error) {
