@@ -60,3 +60,12 @@ Run `checkSwitchBotPresenceScenes` in the Apps Script editor to check the names 
 ## Language
 
 The admin and invitation pages open in English by default. Use the language selector at the top of each page to switch to Japanese. Set the language for future history entries and application logs separately using **Log and history language** in the admin page or `PRESENCE_OUTPUT_LANGUAGE`.
+
+## Daily time at home
+
+1. Set up history recording and run `installDailyPresenceReport` in the Apps Script editor. The execution log links to the **Daily Presence** tab. The script refreshes it hourly. Run `refreshDailyPresenceReport` to refresh it on demand.
+2. In [Data Studio](https://datastudio.google.com/), add a Google Sheets data source and select the **Daily Presence** tab. Keep the first row as headers. Set **Date** to Date, **User** to Text and **Hours Home** to Number.
+3. Add a date range control and a user dropdown. Use **Date** for the chart's date dimension and **Hours Home** as the metric. Use a daily bar chart, with **User** as a breakdown when comparing people. Set the default period to the last 30 days.
+4. For scorecards, use **SUM(Hours Home)** for total hours and **AVG(Hours Home)** for the daily average per person. Select one person when viewing an individual's total.
+
+The report uses the history spreadsheet's time zone and splits overnight stays at midnight. It includes days with zero hours after recording begins. Today's value covers the time through the latest refresh.
