@@ -6,7 +6,7 @@ iPhoneのショートカットから帰宅・外出を記録するGoogle Apps Sc
 
 ## 1. Apps Scriptを設定する
 
-1. [Apps Script](https://script.google.com/) でプロジェクトを作ります。リポジトリのJavaScriptファイルをスクリプトファイルとして、`Admin.html` と `Invite.html` をHTMLファイルとして追加します。プロジェクトの設定でマニフェストの編集を有効にし、`appsscript.json` をコピーします。必要に応じてタイムゾーンを変更してください。コマンドラインから設定する場合は [claspのガイド](https://developers.google.com/apps-script/guides/clasp) を参照してください。
+1. [Apps Script](https://script.google.com/) でプロジェクトを作ります。リポジトリのJavaScriptファイルをスクリプトファイルとして、`Admin.html`、`Invite.html`、`PresenceQr.html` をHTMLファイルとして追加します。プロジェクトの設定でマニフェストの編集を有効にし、`appsscript.json` をコピーします。必要に応じてタイムゾーンを変更してください。コマンドラインから設定する場合は [claspのガイド](https://developers.google.com/apps-script/guides/clasp) を参照してください。
 2. **デプロイ → 新しいデプロイ → ウェブアプリ**を選び、実行ユーザーを自分にします。iPhoneのショートカットからGoogleログインなしで使う場合は、アクセス権を「全員」にします。Webアプリの各操作は、用途に応じて管理者パスワード、招待コード、またはユーザートークンで認証します。
 3. 発行された `/exec` で終わるURLを開き、**初期設定ツール**を展開します。決めておいた管理者パスワードを入力して **SHA-256を計算** を押します。新規セットアップ時は **ルートキーを生成** を押します。
 4. Apps Scriptエディタの **プロジェクトの設定 → スクリプト プロパティ** で、生成した2つの値を下表の名前で保存します。値は文字列で入力します。Webアプリには元のパスワードでログインします。以後も同じURLを使うには、既存のデプロイを更新してください。

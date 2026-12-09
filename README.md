@@ -6,7 +6,7 @@ Record arrivals and departures from iPhone Shortcuts. A household action runs wh
 
 ## 1. Set up Apps Script
 
-1. Create a project in [Google Apps Script](https://script.google.com/). Add the repository's JavaScript files as script files and add `Admin.html` and `Invite.html` as HTML files. Enable manifest editing in Project Settings and copy `appsscript.json`. Adjust its time zone if needed. For command-line setup, see the [clasp guide](https://developers.google.com/apps-script/guides/clasp).
+1. Create a project in [Google Apps Script](https://script.google.com/). Add the repository's JavaScript files as script files and add `Admin.html`, `Invite.html`, and `PresenceQr.html` as HTML files. Enable manifest editing in Project Settings and copy `appsscript.json`. Adjust its time zone if needed. For command-line setup, see the [clasp guide](https://developers.google.com/apps-script/guides/clasp).
 2. Choose **Deploy → New deployment → Web app**. Set **Execute as** to yourself and **Who has access** to **Anyone** so Shortcuts can send events without a Google login. The app authenticates admin, enrollment, and event requests with the admin password, invitation credentials, and user credentials respectively.
 3. Open the deployed URL ending in `/exec` and expand **Initial setup tools**. Enter your chosen admin password and select **Calculate SHA-256**. Select **Generate root key** for a new installation.
 4. In the Apps Script editor, open **Project Settings → Script properties** and save the two generated values using the names below. Enter values as strings. Sign in to the web app with the original password. To keep the same URL for later releases, update the existing deployment.

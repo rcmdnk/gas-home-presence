@@ -48,7 +48,7 @@ function checkSwitchBotPresenceScenes() {
   }
 }
 
-function switchBotManualScenes_(props = PropertiesService.getScriptProperties().getProperties()) {
+function switchBotManualScenes_(props) {
   const scenes = switchBotRequest_(props, '/scenes', 'get');
   if (!Array.isArray(scenes)) throw new Error(presenceOutputText_("switchbot.unavailableScenes"));
   return scenes.map(({ sceneId, sceneName }) => ({ sceneId, sceneName }));

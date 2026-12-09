@@ -296,13 +296,17 @@ function presenceText_(key, language = 'en') {
 function localizedPresencePage_(page, requestedLanguage) {
   const language = requestedLanguage === 'ja' ? 'ja' : 'en';
   let html = HtmlService.createHtmlOutputFromFile(page).getContent();
+  const endpoint = ScriptApp.getService().getUrl() || '';
   const escapes = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
   html = html.replace(/\{\{(js:)?([\w.]+)\}\}/g, (_, script, key) => {
-    const text = presenceText_(key, language);
+    const text = key === 'deployment.endpoint' ? endpoint : presenceText_(key, language);
     return script ? JSON.stringify(text).replace(/</g, '\\u003c')
       : text.replace(/[&<>"']/g, char => escapes[char]);
   });
-  const endpoint = ScriptApp.getService().getUrl() || '';
+  if (page === 'Admin') {
+    const qr = HtmlService.createHtmlOutputFromFile('PresenceQr').getContent();
+    html = html.replace('<!-- presence-qr -->', () => qr);
+  }
   const nav = '<nav id="presence-language" aria-label="Language" style="text-align:right;margin-bottom:1rem">' +
     '<a id="presence-lang-en" target="_top" lang="en">English</a> · ' +
     '<a id="presence-lang-ja" target="_top" lang="ja">日本語</a></nav>';

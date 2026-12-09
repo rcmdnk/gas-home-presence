@@ -94,7 +94,7 @@
     (() => {
       'use strict';
       const byId = id => document.getElementById(id);
-      const validEndpoint = 'https://script.google.com/macros/s/';
+      const endpoint = {{js:deployment.endpoint}};
       const idPattern = /^[A-Za-z0-9_-]{1,64}$/;
       const hexPattern = /^[0-9a-f]{64}$/;
 
@@ -104,15 +104,14 @@
         element.classList.toggle('danger', error);
       }
 
-      function gas(method, body) {
+      function enroll(body) {
         return new Promise((resolve, reject) => {
           const runner = google.script.run.withSuccessHandler(resolve).withFailureHandler(reject);
-          if (method === 'settings') runner.presenceWebInviteSettings();
-          if (method === 'enroll') runner.presenceWebEnroll(body);
+          runner.presenceWebEnroll(body);
         });
       }
 
-      async function load(location) {
+      function load(location) {
         const fields = new URLSearchParams((location.hash || '').replace(/^#/, ''));
         const personId = fields.get('id') || '';
         const ticket = fields.get('ticket') || '';
@@ -120,10 +119,7 @@
           message({{js:invite.invalidInvite}}, true);
           return;
         }
-        const settings = await gas('settings');
-        const endpoint = settings.endpoint;
-        if (typeof endpoint !== 'string' || !endpoint.startsWith(validEndpoint) ||
-            !/^[A-Za-z0-9_-]+\/exec$/.test(endpoint.slice(validEndpoint.length))) {
+        if (!/^https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_-]+\/exec$/.test(endpoint)) {
           message({{js:invite.invalidEndpoint}}, true);
           return;
         }
@@ -134,7 +130,7 @@
           button.disabled = true;
           button.textContent = {{js:invite.contacting}};
           try {
-            const result = await gas('enroll', { personId, ticket });
+            const result = await enroll({ personId, ticket });
             if (!result.ok) {
               message(result.error === 'invite_invalid'
                 ? {{js:invite.expired}}
@@ -179,9 +175,7 @@
           : {{js:invite.copyHint}};
       }
 
-      google.script.url.getLocation(location => {
-        load(location).catch(() => message({{js:invite.connectionFailed}}, true));
-      });
+      google.script.url.getLocation(load);
     })();
   </script>
 </body>

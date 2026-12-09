@@ -21,11 +21,6 @@ function presenceWebAdmin(body) {
   return authenticatedPresenceAdmin_(PropertiesService.getScriptProperties(), body);
 }
 
-// Returns the endpoint used by the invitation page.
-function presenceWebInviteSettings() {
-  return { endpoint: ScriptApp.getService().getUrl() };
-}
-
 function presenceWebEnroll(body) {
   if (!body || typeof body !== 'object') {
     return presenceError_('invite_invalid');
@@ -196,12 +191,12 @@ function managePresenceUsers_(store, body) {
   const props = store.getProperties();
   const members = presenceRoster_(props);
   if (body.action === 'admin.list') {
-    return { ok: true, outputLanguage: presenceOutputLanguage_(props[PRESENCE_OUTPUT_LANGUAGE]),
-      users: [...members.values()].map(member => ({
+    const users = [...members.values()].map(member => ({
       personId: member.personId,
       name: member.name,
       hasState: Boolean(parsePresenceProperty_(props[PRESENCE_STATE_PREFIX + member.personId])),
-    })).sort((a, b) => a.name.localeCompare(b.name)) };
+    })).sort((a, b) => a.name.localeCompare(b.name));
+    return { ok: true, outputLanguage: presenceOutputLanguage_(props[PRESENCE_OUTPUT_LANGUAGE]), users };
   }
   if (body.action === 'admin.language') {
     if (!['en', 'ja'].includes(body.language)) return presenceError_('invalid_language');
