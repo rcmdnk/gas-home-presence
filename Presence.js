@@ -135,7 +135,7 @@ function receivePresence_(store, body) {
     if (result.trigger) {
       try {
         const alexa = alexaRunPresenceRoutine_(result.trigger);
-        result.alexaRoutineAccepted = alexa.requestAccepted === true;
+        if (!alexa.skipped) result.alexaRoutineAccepted = alexa.requestAccepted === true;
       } catch (error) {
         console.warn(presenceText_("presence.alexaFailure", language), error.message);
         result.alexaRoutineAccepted = false;
@@ -143,8 +143,10 @@ function receivePresence_(store, body) {
       if (props.SWITCHBOT_ENABLED === 'true') {
         try {
           const sceneId = switchBotPresenceSceneId_(props, result.trigger);
-          switchBotRequest_(props, '/scenes/' + encodeURIComponent(sceneId) + '/execute', 'post');
-          result.switchBotSceneAccepted = true;
+          if (sceneId) {
+            switchBotRequest_(props, '/scenes/' + encodeURIComponent(sceneId) + '/execute', 'post');
+            result.switchBotSceneAccepted = true;
+          }
         } catch (error) {
           console.warn(presenceText_("presence.switchBotFailure", language), error.message);
           result.switchBotSceneAccepted = false;

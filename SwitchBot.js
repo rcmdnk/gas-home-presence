@@ -32,11 +32,7 @@ function switchBotRequest_(props, path, method) {
 function switchBotPresenceSceneId_(props, trigger) {
   const prefix = trigger === 'first_home' ? 'SWITCHBOT_FIRST_HOME' : 'SWITCHBOT_ALL_AWAY';
   const name = props[prefix + '_SCENE_NAME']?.trim();
-  if (!name) {
-    const sceneId = props[prefix + '_SCENE_ID'];
-    if (sceneId) return sceneId;
-    throw new Error(prefix + presenceOutputText_("switchbot.missingSceneName"));
-  }
+  if (!name) return props[prefix + '_SCENE_ID']?.trim() || null;
   const matches = switchBotManualScenes_(props).filter(scene => scene.sceneName === name);
   if (matches.length !== 1 || !matches[0].sceneId) {
     throw new Error(presenceOutputText_("switchbot.ambiguousScene"));
@@ -47,8 +43,8 @@ function switchBotPresenceSceneId_(props, trigger) {
 function checkSwitchBotPresenceScenes() {
   const props = PropertiesService.getScriptProperties().getProperties();
   for (const trigger of ['first_home', 'all_away']) {
-    switchBotPresenceSceneId_(props, trigger);
-    console.info(presenceOutputText_("switchbot.sceneFound"), trigger);
+    const sceneId = switchBotPresenceSceneId_(props, trigger);
+    if (sceneId) console.info(presenceOutputText_("switchbot.sceneFound"), trigger);
   }
 }
 

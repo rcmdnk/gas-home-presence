@@ -23,7 +23,8 @@ function alexaTestAway() {
 function alexaRunPresenceRoutine_(event) {
   const property = { first_home: 'ALEXA_HOME_ROUTINE', all_away: 'ALEXA_AWAY_ROUTINE' }[event];
   if (!property) throw new Error(presenceOutputText_("alexa.unsupportedEvent"));
-  const name = alexaProperty_(property);
+  const name = PropertiesService.getScriptProperties().getProperty(property)?.trim();
+  if (!name) return { skipped: true };
   const session = alexaSession_();
   const matches = alexaRoutines_(session).filter(routine => routine.name === name);
   if (matches.length !== 1) throw new Error(presenceOutputText_("alexa.routineMatch"));

@@ -40,6 +40,8 @@ Alexaアプリで帰宅・外出用の定型アクションを用意します。
 | `ALEXA_AWAY_ROUTINE` | Alexaアプリで作成した外出用の定型アクション名。例 `外出`。 |
 | `ALEXA_ECHO_NAME` | 定型アクションがEchoを必要とする場合に設定します。Alexaアプリのデバイス詳細に表示される名前を入力します。 |
 
+定型アクション名を空欄にすると、そのイベントではAlexaを呼び出しません。
+
 まずエディタで `alexaCheckRoutines` を実行すると、家電を動かさずに接続と定型アクション名を確認できます。`alexaTestHome` と `alexaTestAway` は実機を操作します。
 
 ## 4. SwitchBotシーンを設定する（任意）
@@ -53,6 +55,8 @@ SwitchBotアプリの **プロフィール → 設定 → 開発者向けオプ�
 | `SWITCHBOT_FIRST_HOME_SCENE_NAME` | SwitchBotアプリで作成した帰宅用シーン名。 |
 | `SWITCHBOT_ALL_AWAY_SCENE_NAME` | SwitchBotアプリで作成した外出用シーン名。 |
 | `SWITCHBOT_FIRST_HOME_SCENE_ID` / `SWITCHBOT_ALL_AWAY_SCENE_ID` | 旧設定との互換用。対応するシーン名が未設定の場合に利用します。 |
+
+シーン名と旧設定のシーンIDを両方空欄にすると、そのイベントではSwitchBotを呼び出しません。
 
 `checkSwitchBotPresenceScenes` で、実行せずに登録名と照合できます。
 

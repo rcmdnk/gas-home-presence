@@ -40,6 +40,8 @@ Create home and away routines in the Alexa app. This integration uses an unoffic
 | `ALEXA_AWAY_ROUTINE` | The exact name of the routine to run when the last person leaves. |
 | `ALEXA_ECHO_NAME` | Set the Echo device name from the Alexa app if a routine requires an explicit Echo. |
 
+Leave a routine name blank to skip Alexa for that event.
+
 Run `alexaCheckRoutines` in the Apps Script editor to verify the connection and routine names. `alexaTestHome` and `alexaTestAway` actually run the routines and may operate devices.
 
 ## 4. Configure SwitchBot scenes (optional)
@@ -53,6 +55,8 @@ Get a token and secret from **Profile → Settings → Developer Options** in th
 | `SWITCHBOT_FIRST_HOME_SCENE_NAME` | The exact name of the scene for the first arrival. |
 | `SWITCHBOT_ALL_AWAY_SCENE_NAME` | The exact name of the scene for the last departure. |
 | `SWITCHBOT_FIRST_HOME_SCENE_ID` / `SWITCHBOT_ALL_AWAY_SCENE_ID` | Legacy scene IDs. Each is used when its corresponding scene name is unset. |
+
+Leave both the scene name and the legacy scene ID blank to skip SwitchBot for that event.
 
 Run `checkSwitchBotPresenceScenes` in the Apps Script editor to check the names without running the scenes.
 
