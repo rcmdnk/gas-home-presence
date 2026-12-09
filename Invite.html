@@ -21,7 +21,7 @@
     [hidden] { display: none !important; }
     body { margin: 0; color: var(--ink); background: var(--background); }
     main { max-width: 29rem; margin: auto; padding: 1.8rem 1rem 3rem; }
-    section, details { border: 1px solid var(--line); border-radius: 1rem; padding: 1rem; background: var(--panel); margin-bottom: .8rem; }
+    section { border: 1px solid var(--line); border-radius: 1rem; padding: 1rem; background: var(--panel); margin-bottom: .8rem; }
     h1 { font-size: 1.55rem; margin: 0 0 1rem; letter-spacing: -.045em; }
     h2 { font-size: 1.07rem; margin: 0 0 .45rem; }
     p { margin: 0 0 .6rem; color: var(--muted); }
@@ -31,7 +31,6 @@
       border: 1px solid var(--line); border-radius: .65rem; background: var(--panel); color: var(--ink);
       font: inherit; font-weight: 650; text-decoration: none; cursor: pointer; }
     a.primary { background: var(--action); color: var(--action-ink); border-color: var(--action); }
-    summary { cursor: pointer; font-weight: 650; }
     label { display: block; font-weight: 650; margin-top: .7rem; }
     input { width: 100%; font: inherit; color: var(--ink); background: var(--background); padding: .5rem; border: 1px solid var(--line); border-radius: .6rem; }
     .danger { color: var(--danger); }
@@ -89,12 +88,6 @@
           <p>{{invite.currentHelp}}</p>
         </section>
       </div>
-      <details id="template" hidden>
-        <summary>{{invite.useTemplate}}</summary>
-        <p style="margin-top:.6rem">{{invite.templateHelp}}</p>
-        <a id="install" class="button" target="_blank" rel="noopener noreferrer">{{invite.addShortcut}}</a>
-        <a id="configure" class="button primary">{{invite.enrollDevice}}</a>
-      </details>
     </div>
   </main>
   <script>
@@ -104,7 +97,6 @@
       const validEndpoint = 'https://script.google.com/macros/s/';
       const idPattern = /^[A-Za-z0-9_-]{1,64}$/;
       const hexPattern = /^[0-9a-f]{64}$/;
-      const templatePattern = /^https:\/\/www\.icloud\.com\/shortcuts\/[0-9a-f]{32}$/i;
 
       function message(text, error = false) {
         const element = byId('status');
@@ -118,14 +110,6 @@
           if (method === 'settings') runner.presenceWebInviteSettings();
           if (method === 'enroll') runner.presenceWebEnroll(body);
         });
-      }
-
-      function shortcutLink(name, payload) {
-        const link = new URL('shortcuts://run-shortcut');
-        link.searchParams.set('name', name);
-        link.searchParams.set('input', 'text');
-        link.searchParams.set('text', JSON.stringify(payload));
-        return link.href;
       }
 
       async function load(location) {
@@ -144,12 +128,6 @@
           return;
         }
         byId('invitation').hidden = false;
-        if (templatePattern.test(settings.shortcutURL || '')) {
-          byId('install').href = settings.shortcutURL;
-          byId('configure').href = shortcutLink(settings.shortcutName,
-            { action: 'enroll', endpoint, personId, ticket });
-          byId('template').hidden = false;
-        }
         message('');
         byId('claim').addEventListener('click', async () => {
           const button = byId('claim');
@@ -173,7 +151,6 @@
               byId(elementId).value = url.href;
             }
             byId('setup').hidden = false;
-            byId('template').hidden = true;
             button.textContent = {{js:invite.received}};
             document.getElementById('presence-language').hidden = true;
             message('');

@@ -7,35 +7,18 @@ Record arrivals and departures from iPhone Shortcuts. A household action runs wh
 ## 1. Set up Apps Script
 
 1. Create a project in [Google Apps Script](https://script.google.com/). Add the repository's JavaScript files as script files and add `Admin.html` and `Invite.html` as HTML files. Enable manifest editing in Project Settings and copy `appsscript.json`. Adjust its time zone if needed. For command-line setup, see the [clasp guide](https://developers.google.com/apps-script/guides/clasp).
-2. Open **Project Settings → Script properties** and add the two required properties below. Enter all property values as strings.
-3. Choose **Deploy → New deployment → Web app**. Set **Execute as** to yourself and **Who has access** to **Anyone** so Shortcuts can send events without a Google login. The app authenticates admin, enrollment, and event requests with the admin password, invitation credentials, and user credentials respectively.
-4. Copy the deployed URL ending in `/exec`. Open it and sign in with the original admin password. For later releases, update the existing deployment to a new version to keep the same URL.
+2. Choose **Deploy → New deployment → Web app**. Set **Execute as** to yourself and **Who has access** to **Anyone** so Shortcuts can send events without a Google login. The app authenticates admin, enrollment, and event requests with the admin password, invitation credentials, and user credentials respectively.
+3. Open the deployed URL ending in `/exec` and expand **Initial setup tools**. Enter your chosen admin password and select **Calculate SHA-256**. Select **Generate root key** for a new installation.
+4. In the Apps Script editor, open **Project Settings → Script properties** and save the two generated values using the names below. Enter values as strings. Sign in to the web app with the original password. To keep the same URL for later releases, update the existing deployment.
 
 | Script property | Value |
 | --- | --- |
 | `PRESENCE_ADMIN_PASSWORD_SHA256` | Required. Choose a long admin password and store the SHA-256 digest of its UTF-8 bytes as 64 lowercase hexadecimal characters. |
 | `PRESENCE_ADMIN_ROOT_KEY` | Required. Generate 32 cryptographically random bytes and store them as 64 lowercase hexadecimal characters. Keep this key stable after users enroll, since changing it affects existing user credentials. |
-| `PRESENCE_HISTORY_SPREADSHEET_ID` | Optional. Use a Google spreadsheet you can edit. Copy the ID between `/d/` and the next slash in its URL. The app records arrivals and departures on a separate tab for each user. |
-| `PRESENCE_SHORTCUT_LINK` | Optional. Set an iCloud link in the admin page or Script properties if you provide a compatible shared Shortcut template. The QR page also offers a setup path that uses two simple automations. |
+| `PRESENCE_HISTORY_SPREADSHEET_ID` | Optional. Use a Google spreadsheet you can edit. Copy the ID between `/d/` and the next slash in its URL. To create and link a new spreadsheet automatically, leave this unset and run `setupPresenceHistory_` in the Apps Script editor as the project owner. It saves the new ID and logs the spreadsheet URL. If you leave it unset and skip this function, no spreadsheet history is recorded. Each user has a separate tab. |
 | `PRESENCE_OUTPUT_LANGUAGE` | Optional. Set `en` or `ja` for new history entries and application logs. You can also change it in the admin page. The default is `ja`. |
 
-Generate the root key with Node.js.
-
-```sh
-node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"
-```
-
-Hash the admin password in PowerShell 7.
-
-```powershell
-$adminSecret = Read-Host 'Admin password' -AsSecureString
-$adminPlain = [System.Net.NetworkCredential]::new('', $adminSecret).Password
-$adminBytes = [System.Text.Encoding]::UTF8.GetBytes($adminPlain)
-[Convert]::ToHexString([System.Security.Cryptography.SHA256]::HashData($adminBytes)).ToLowerInvariant()
-Remove-Variable adminSecret, adminPlain, adminBytes
-```
-
-Enter the outputs directly in Script properties. The app manages `PRESENCE_USER_…`, `PRESENCE_STATE_…`, and `PRESENCE_INVITE_…`. `PRESENCE_TOKEN_…` is for legacy compatibility.
+The app manages `PRESENCE_USER_…`, `PRESENCE_STATE_…`, and `PRESENCE_INVITE_…`. `PRESENCE_TOKEN_…` is for legacy compatibility.
 
 ## 2. Enroll an iPhone
 
@@ -76,7 +59,3 @@ Run `checkSwitchBotPresenceScenes` in the Apps Script editor to check the names 
 ## Language
 
 The admin and invitation pages open in English by default. Use the language selector at the top of each page to switch to Japanese. Set the language for future history entries and application logs separately using **Log and history language** in the admin page or `PRESENCE_OUTPUT_LANGUAGE`.
-
-## Publishing the source
-
-Track the source, the READMEs, and a generic `appsscript.json`. Keep local `.clasp.json` and `.clasprc.json` files, OAuth credentials, Script properties exports, live deployment URLs, spreadsheet IDs, invitation URLs, logs, and household data out of Git. Check the full Git history for real values before publishing. Manage the permissions of the GitHub repository and the deployed Apps Script project independently.

@@ -64,6 +64,26 @@
         </div>
       </form>
     </section>
+    <section id="setup-tools">
+      <details>
+        <summary>{{admin.setupTools}}</summary>
+        <p class="muted">{{admin.setupHelp}}</p>
+        <form id="hash-password-form">
+          <label for="setup-password">{{admin.password}}</label>
+          <div class="inline">
+            <input id="setup-password" type="password" autocomplete="new-password" required>
+            <button type="submit">{{admin.hashPassword}}</button>
+          </div>
+          <label for="password-hash">PRESENCE_ADMIN_PASSWORD_SHA256</label>
+          <input id="password-hash" type="text" readonly>
+        </form>
+        <div class="toolbar">
+          <button id="generate-root-key" type="button">{{admin.generateRootKey}}</button>
+        </div>
+        <label for="root-key">PRESENCE_ADMIN_ROOT_KEY</label>
+        <input id="root-key" type="text" readonly>
+      </details>
+    </section>
     <div id="private" hidden>
       <section>
         <form id="add-form">
@@ -78,18 +98,6 @@
         <h2>{{admin.registeredUsers}}</h2>
         <ul id="users"></ul>
         <button id="refresh" type="button">{{admin.refresh}}</button>
-      </section>
-      <section>
-        <h2>{{admin.sharedTemplate}}</h2>
-        <form id="shortcut-form">
-          <label for="shortcut-url">{{admin.icloudLink}}</label>
-          <div class="inline">
-            <input id="shortcut-url" type="url" autocapitalize="none" autocorrect="off"
-                   placeholder="https://www.icloud.com/shortcuts/…">
-            <button type="submit">{{admin.save}}</button>
-          </div>
-        </form>
-        <p class="muted" style="margin:.6rem 0 0">{{admin.templateHelp}}</p>
       </section>
       <section>
         <form id="output-language-form">
@@ -1444,13 +1452,18 @@ module.exports = QRCode;
 
       function showSession(active) {
         byId('signin').hidden = active;
+        byId('setup-tools').hidden = active;
+        if (active) {
+          byId('setup-password').value = '';
+          byId('password-hash').value = '';
+          byId('root-key').value = '';
+        }
         byId('private').hidden = !active;
         byId('lock').hidden = !active;
         if (!active) {
           password = '';
           byId('password').value = '';
           byId('user-name').value = '';
-          byId('shortcut-url').value = '';
           byId('users').replaceChildren();
           if (byId('invite').open) byId('invite').close();
           if (byId('remove').open) byId('remove').close();
@@ -1470,7 +1483,6 @@ module.exports = QRCode;
           invalid_name: {{js:admin.invalidName}},
           user_exists: {{js:admin.duplicateUser}},
           user_not_found: {{js:admin.missingUser}},
-          invalid_shortcut_link: {{js:admin.invalidShortcut}},
           busy: {{js:admin.busy}}
         };
         if (reply.error === 'admin_unauthorized') showSession(false);
@@ -1527,11 +1539,10 @@ module.exports = QRCode;
         byId('users').replaceChildren(...nodes);
       }
 
-      async function reloadUsers({ showShortcut = false } = {}) {
+      async function reloadUsers({ loadLanguage = false } = {}) {
         const result = await request('admin.list');
         renderUsers(result.users);
-        if (showShortcut) byId('output-language').value = result.outputLanguage;
-        if (showShortcut) byId('shortcut-url').value = result.shortcutURL || '';
+        if (loadLanguage) byId('output-language').value = result.outputLanguage;
       }
 
       function confirmRemoval(user) {
@@ -1580,13 +1591,34 @@ module.exports = QRCode;
         byId('invite').showModal();
       }
 
+      function setupHex(bytes) {
+        return Array.from(bytes, byte => byte.toString(16).padStart(2, '0')).join('');
+      }
+
+      byId('hash-password-form').addEventListener('submit', event => {
+        event.preventDefault();
+        const input = byId('setup-password');
+        const passwordForSetup = input.value.trim();
+        if (!passwordForSetup) return;
+        const bytes = new TextEncoder().encode(passwordForSetup);
+        input.value = '';
+        run(async () => {
+          const digest = await crypto.subtle.digest('SHA-256', bytes);
+          byId('password-hash').value = setupHex(new Uint8Array(digest));
+        });
+      });
+
+      byId('generate-root-key').addEventListener('click', () => {
+        byId('root-key').value = setupHex(crypto.getRandomValues(new Uint8Array(32)));
+      });
+
       byId('login-form').addEventListener('submit', event => {
         event.preventDefault();
         if (busy) return;
         password = byId('password').value.trim();
         byId('password').value = '';
         run(async () => {
-          await reloadUsers({ showShortcut: true });
+          await reloadUsers({ loadLanguage: true });
           showSession(true);
         });
       });
@@ -1610,15 +1642,6 @@ module.exports = QRCode;
           const result = await request('admin.language', { language: field.value });
           field.value = result.outputLanguage;
           message({{js:admin.outputLanguageSaved}});
-        });
-      });
-      byId('shortcut-form').addEventListener('submit', event => {
-        event.preventDefault();
-        const field = byId('shortcut-url');
-        run(async () => {
-          const result = await request('admin.shortcut', { shortcutURL: field.value.trim() });
-          field.value = result.shortcutURL;
-          message({{js:admin.templateSaved}});
         });
       });
       byId('remove-cancel').addEventListener('click', () => byId('remove').close());

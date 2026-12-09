@@ -7,7 +7,6 @@ const PRESENCE_ROOT_KEY = 'PRESENCE_ADMIN_ROOT_KEY';
 const PRESENCE_ID = /^[A-Za-z0-9_-]{1,64}$/;
 const PRESENCE_HEX = /^[0-9a-f]{64}$/;
 const PRESENCE_INVITE_MILLIS = 10 * 60 * 1000;
-const PRESENCE_SHORTCUT_PROPERTY = 'PRESENCE_SHORTCUT_LINK';
 const PRESENCE_HISTORY_PROPERTY = 'PRESENCE_HISTORY_SPREADSHEET_ID';
 
 function doGet(e) {
@@ -17,21 +16,15 @@ function doGet(e) {
 
 function presenceWebAdmin(body) {
   if (!body || !['admin.list', 'admin.create', 'admin.remove', 'admin.invite',
-    'admin.shortcut', 'admin.language'].includes(body.action)) {
+    'admin.language'].includes(body.action)) {
     return presenceError_('invalid_action');
   }
   return authenticatedPresenceAdmin_(PropertiesService.getScriptProperties(), body);
 }
 
-// These public methods intentionally expose only the same one-time enrollment
-// and non-secret template settings used by the invitation page.
+// Returns the endpoint used by the invitation page.
 function presenceWebInviteSettings() {
-  const store = PropertiesService.getScriptProperties();
-  return {
-    endpoint: ScriptApp.getService().getUrl(),
-    shortcutURL: store.getProperty(PRESENCE_SHORTCUT_PROPERTY) || '',
-    shortcutName: presenceText_("presence.shortcutName", "ja"),
-  };
+  return { endpoint: ScriptApp.getService().getUrl() };
 }
 
 function presenceWebEnroll(body) {
@@ -208,8 +201,7 @@ function managePresenceUsers_(store, body) {
   const props = store.getProperties();
   const members = presenceRoster_(props);
   if (body.action === 'admin.list') {
-    return { ok: true, outputLanguage: presenceOutputLanguage_(props[PRESENCE_OUTPUT_LANGUAGE]), shortcutURL: props[PRESENCE_SHORTCUT_PROPERTY] || '',
-      shortcutName: presenceText_("presence.shortcutName", "ja"),
+    return { ok: true, outputLanguage: presenceOutputLanguage_(props[PRESENCE_OUTPUT_LANGUAGE]),
       users: [...members.values()].map(member => ({
       personId: member.personId,
       name: member.name,
@@ -220,18 +212,6 @@ function managePresenceUsers_(store, body) {
     if (!['en', 'ja'].includes(body.language)) return presenceError_('invalid_language');
     store.setProperty(PRESENCE_OUTPUT_LANGUAGE, body.language);
     return { ok: true, outputLanguage: body.language };
-  }
-  if (body.action === 'admin.shortcut') {
-    const link = typeof body.shortcutURL === 'string' ? body.shortcutURL.trim() : '';
-    if (link && !/^https:\/\/www\.icloud\.com\/shortcuts\/[0-9a-f]{32}$/i.test(link)) {
-      return presenceError_('invalid_shortcut_link');
-    }
-    if (link) {
-      store.setProperty(PRESENCE_SHORTCUT_PROPERTY, link);
-    } else {
-      store.deleteProperty(PRESENCE_SHORTCUT_PROPERTY);
-    }
-    return { ok: true, shortcutURL: link };
   }
   if (body.action === 'admin.create') {
     return createPresenceUser_(store, members, body.name, root);

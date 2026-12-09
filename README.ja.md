@@ -7,33 +7,16 @@ iPhoneのショートカットから帰宅・外出を記録するGoogle Apps Sc
 ## 1. Apps Scriptを設定する
 
 1. [Apps Script](https://script.google.com/) でプロジェクトを作ります。リポジトリのJavaScriptファイルをスクリプトファイルとして、`Admin.html` と `Invite.html` をHTMLファイルとして追加します。プロジェクトの設定でマニフェストの編集を有効にし、`appsscript.json` をコピーします。必要に応じてタイムゾーンを変更してください。コマンドラインから設定する場合は [claspのガイド](https://developers.google.com/apps-script/guides/clasp) を参照してください。
-2. **プロジェクトの設定 → スクリプト プロパティ**に、以下の必須プロパティ2つを入れます。値は文字列です。
-3. **デプロイ → 新しいデプロイ → ウェブアプリ**を選び、実行ユーザーを自分にします。iPhoneのショートカットからGoogleログインなしで使う場合は、アクセス権を「全員」にします。Webアプリの各操作は、用途に応じて管理者パスワード、招待コード、またはユーザートークンで認証します。
-4. 発行された `/exec` で終わるURLをコピーします。そのURLを開き、元の管理者パスワードでログインします。以後は既存デプロイを新しいバージョンに更新すると、同じURLを使えます。
+2. **デプロイ → 新しいデプロイ → ウェブアプリ**を選び、実行ユーザーを自分にします。iPhoneのショートカットからGoogleログインなしで使う場合は、アクセス権を「全員」にします。Webアプリの各操作は、用途に応じて管理者パスワード、招待コード、またはユーザートークンで認証します。
+3. 発行された `/exec` で終わるURLを開き、**初期設定ツール**を展開します。決めておいた管理者パスワードを入力して **SHA-256を計算** を押します。新規セットアップ時は **ルートキーを生成** を押します。
+4. Apps Scriptエディタの **プロジェクトの設定 → スクリプト プロパティ** で、生成した2つの値を下表の名前で保存します。値は文字列で入力します。Webアプリには元のパスワードでログインします。以後も同じURLを使うには、既存のデプロイを更新してください。
 
 | プロパティ | 値の取得・設定方法 |
 | --- | --- |
 | `PRESENCE_ADMIN_PASSWORD_SHA256` | 必須。自分で長い管理者パスワードを決め、UTF-8のSHA-256を小文字16進数64桁にして保存します。管理画面に入力するのは元のパスワードです。 |
 | `PRESENCE_ADMIN_ROOT_KEY` | 必須。暗号学的乱数32バイトを生成し、小文字16進数64桁で保存します。既存運用では、この値を変えると登録済みユーザーのトークンに影響します。 |
-| `PRESENCE_HISTORY_SPREADSHEET_ID` | 任意。自分が書き込めるGoogle Sheetsを指定し、URLの `/d/` と次の `/` の間にあるIDを入れます。帰宅と外出の履歴はユーザーごとのタブに記録します。 |
-| `PRESENCE_SHORTCUT_LINK` | 任意。共有用ショートカットのiCloudリンクがある場合のみ、管理画面またはスクリプトプロパティで設定します。QRコードから開く画面には、2つのシンプルなオートメーションで設定する手順もあります。 |
+| `PRESENCE_HISTORY_SPREADSHEET_ID` | 任意。自分が書き込めるGoogle Sheetsを指定し、URLの `/d/` と次の `/` の間にあるIDを入れます。新しいシートを自動作成して連携する場合は、このプロパティを空欄にし、プロジェクトのオーナーとしてApps Scriptエディタで `setupPresenceHistory_` を実行します。作成したシートのIDが保存され、URLが実行ログに表示されます。未設定のままこの関数を実行しなければ、シートへの履歴記録は行われません。ユーザーごとにタブが作られます。 |
 | `PRESENCE_OUTPUT_LANGUAGE` | 任意。新しい履歴と実行ログの言語を `en` または `ja` で指定します。管理画面からも変更できます。既定は `ja` です。 |
-
-Node.jsでルートキーを生成する例です。実行結果はスクリプトプロパティに直接入力します。
-
-```sh
-node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"
-```
-
-PowerShell 7でパスワードを入力し、SHA-256を計算する例です。
-
-```powershell
-$adminSecret = Read-Host 'Admin password' -AsSecureString
-$adminPlain = [System.Net.NetworkCredential]::new('', $adminSecret).Password
-$adminBytes = [System.Text.Encoding]::UTF8.GetBytes($adminPlain)
-[Convert]::ToHexString([System.Security.Cryptography.SHA256]::HashData($adminBytes)).ToLowerInvariant()
-Remove-Variable adminSecret, adminPlain, adminBytes
-```
 
 `PRESENCE_USER_…`、`PRESENCE_STATE_…`、`PRESENCE_INVITE_…` はアプリが生成します。`PRESENCE_TOKEN_…` は旧方式との互換用です。
 
@@ -76,9 +59,3 @@ SwitchBotアプリの **プロフィール → 設定 → 開発者向けオプ�
 ## 言語設定
 
 管理画面と招待画面の既定は英語です。画面上部で日本語に切り替えられます。今後の履歴と実行ログの言語は、管理画面の「ログと履歴の言語」またはスクリプトプロパティ `PRESENCE_OUTPUT_LANGUAGE`（`ja` または `en`）で設定します。未設定時は日本語です。
-
-## 公開リポジトリに含めるもの
-
-ソース、公開向けREADME、個人設定が入っていない `appsscript.json` を管理します。各自の `.clasp.json`、`.clasprc.json`、OAuthクライアント情報、スクリプトプロパティのエクスポート、稼働中のWebアプリURL、履歴シートID、招待リンク、ログ、実ユーザー情報はコミット対象から外します。公開前に初回コミットと以降の履歴に実値が混ざっていないことを確認します。
-
-リポジトリの公開と、稼働中のApps Scriptプロジェクトの共有権限は別々に管理します。
