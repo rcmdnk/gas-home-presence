@@ -2,7 +2,7 @@
 
 [日本語版](README.ja.md)
 
-Record arrivals and departures from iPhone Shortcuts. A household action runs when the last person leaves or the first person returns to an empty home. The app supports per-person history in Google Sheets, Alexa routines, and optional SwitchBot scenes.
+Automatically control smart home devices when the first person comes home or the last person leaves. iPhone Shortcuts send arrival and departure events to Google Apps Script, which runs the configured Alexa routines or SwitchBot scenes. You can also keep a per-person history in Google Sheets.
 
 ## 1. Set up Apps Script
 

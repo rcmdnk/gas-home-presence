@@ -2,7 +2,7 @@
 
 [English](README.md)
 
-iPhoneのショートカットから帰宅・外出を記録するGoogle Apps ScriptのWebアプリです。最後の一人が外出したときと、全員外出中に最初の一人が帰宅したときに、設定したAlexaの定型アクションを実行します。Google Sheetsへの履歴記録とSwitchBotシーンの併用にも対応します。
+全員が外出中に最初の一人が帰宅したときや、最後の一人が外出したときに、スマートデバイスを自動で操作します。iPhoneのショートカットからGoogle Apps Scriptに帰宅・外出を通知し、設定したAlexaの定型アクションやSwitchBotのシーンを実行します。Google Sheetsにユーザーごとの履歴を残すこともできます。
 
 ## 1. Apps Scriptを設定する
 
