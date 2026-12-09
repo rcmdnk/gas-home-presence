@@ -1,4 +1,3 @@
-const PRESENCE_TOKEN_PREFIX = 'PRESENCE_TOKEN_';
 const PRESENCE_USER_PREFIX = 'PRESENCE_USER_';
 const PRESENCE_STATE_PREFIX = 'PRESENCE_STATE_';
 const PRESENCE_INVITE_PREFIX = 'PRESENCE_INVITE_';
@@ -51,12 +50,6 @@ function doPost(e) {
   }
   if (body.action === undefined || body.action === 'presence') {
     return presenceResponse_(receivePresence_(store, body));
-  }
-  if (body.action === 'enroll') {
-    return presenceResponse_(enrollPresenceUser_(store, body));
-  }
-  if (typeof body.action === 'string' && body.action.startsWith('admin.')) {
-    return presenceResponse_(authenticatedPresenceAdmin_(store, body));
   }
   return presenceResponse_(presenceError_('invalid_action'));
 }
@@ -230,7 +223,6 @@ function managePresenceUsers_(store, body) {
     case 'admin.remove':
       store.deleteProperty(PRESENCE_INVITE_PREFIX + personId);
       store.deleteProperty(PRESENCE_STATE_PREFIX + personId);
-      store.deleteProperty(PRESENCE_TOKEN_PREFIX + personId);
       store.deleteProperty(PRESENCE_USER_PREFIX + personId);
       return { ok: true };
     case 'admin.invite': {
@@ -241,8 +233,6 @@ function managePresenceUsers_(store, body) {
       }));
       return { ok: true, ticket, expiresAt, endpoint: ScriptApp.getService().getUrl() };
     }
-    case 'admin.self':
-      return presenceEnrollment_(member, root);
     default:
       return presenceError_('invalid_action');
   }
@@ -302,9 +292,7 @@ function presenceEnrollment_(member, root) {
   if (!root || !PRESENCE_HEX.test(root)) {
     return presenceError_('admin_not_configured');
   }
-  const token = member.tokenHash
-    ? presenceMemberToken_(root, member.personId, member.nonce)
-    : member.legacyToken;
+  const token = presenceMemberToken_(root, member.personId, member.nonce);
   if (!matchesPresenceMember_(member, token)) {
     return presenceError_('credential_unavailable');
   }
@@ -312,49 +300,33 @@ function presenceEnrollment_(member, root) {
 }
 
 function presenceRoster_(props) {
-  const ids = new Set();
-  for (const key of Object.keys(props)) {
-    for (const prefix of [PRESENCE_TOKEN_PREFIX, PRESENCE_USER_PREFIX]) {
-      if (key.startsWith(prefix)) {
-        const id = key.slice(prefix.length);
-        if (validPresenceID_(id)) {
-          ids.add(id);
-        }
-      }
-    }
+  const members = new Map();
+  for (const [key, record] of Object.entries(props)) {
+    if (!key.startsWith(PRESENCE_USER_PREFIX)) continue;
+    const id = key.slice(PRESENCE_USER_PREFIX.length);
+    if (!validPresenceID_(id)) continue;
+    const member = parsePresenceMember_(id, record);
+    if (member) members.set(id, member);
   }
-  return new Map([...ids].flatMap(id => {
-    const member = presenceMemberFromValues_(id, props[PRESENCE_USER_PREFIX + id], props[PRESENCE_TOKEN_PREFIX + id]);
-    return member ? [[id, member]] : [];
-  }));
+  return members;
 }
 
 function presenceMember_(store, id) {
-  return presenceMemberFromValues_(id, store.getProperty(PRESENCE_USER_PREFIX + id),
-    store.getProperty(PRESENCE_TOKEN_PREFIX + id));
+  return parsePresenceMember_(id, store.getProperty(PRESENCE_USER_PREFIX + id));
 }
 
-function presenceMemberFromValues_(personId, record, legacyToken) {
-  if (record !== undefined && record !== null) {
-    const value = parsePresenceProperty_(record);
-    if (value && typeof value.name === 'string' && typeof value.nonce === 'string' &&
-        typeof value.tokenHash === 'string' && PRESENCE_HEX.test(value.tokenHash)) {
-      return { personId, name: value.name, nonce: value.nonce, tokenHash: value.tokenHash };
-    }
+function parsePresenceMember_(personId, record) {
+  const value = parsePresenceProperty_(record);
+  if (!value || typeof value.name !== 'string' || typeof value.nonce !== 'string' ||
+      typeof value.tokenHash !== 'string' || !PRESENCE_HEX.test(value.tokenHash)) {
     return null;
   }
-  return typeof legacyToken === 'string' && legacyToken.length >= 32
-    ? { personId, name: personId, legacyToken }
-    : null;
+  return { personId, name: value.name, nonce: value.nonce, tokenHash: value.tokenHash };
 }
 
 function matchesPresenceMember_(member, token) {
-  if (!member || typeof token !== 'string') {
-    return false;
-  }
-  return member.tokenHash
-    ? presenceEqual_(member.tokenHash, presenceDigest_(token))
-    : presenceEqual_(member.legacyToken, token);
+  return Boolean(member && typeof token === 'string' &&
+    presenceEqual_(member.tokenHash, presenceDigest_(token)));
 }
 
 function presenceMemberToken_(root, personId, nonce) {

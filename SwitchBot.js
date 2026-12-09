@@ -32,7 +32,7 @@ function switchBotRequest_(props, path, method) {
 function switchBotPresenceSceneId_(props, trigger) {
   const prefix = trigger === 'first_home' ? 'SWITCHBOT_FIRST_HOME' : 'SWITCHBOT_ALL_AWAY';
   const name = props[prefix + '_SCENE_NAME']?.trim();
-  if (!name) return props[prefix + '_SCENE_ID']?.trim() || null;
+  if (!name) return null;
   const matches = switchBotManualScenes_(props).filter(scene => scene.sceneName === name);
   if (matches.length !== 1 || !matches[0].sceneId) {
     throw new Error(presenceOutputText_("switchbot.ambiguousScene"));

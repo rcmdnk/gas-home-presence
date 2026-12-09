@@ -18,7 +18,7 @@ iPhoneのショートカットから帰宅・外出を記録するGoogle Apps Sc
 | `PRESENCE_HISTORY_SPREADSHEET_ID` | 任意。自分が書き込めるGoogle Sheetsを指定し、URLの `/d/` と次の `/` の間にあるIDを入れます。新しいシートを自動作成して連携する場合は、このプロパティを空欄にし、プロジェクトのオーナーとしてApps Scriptエディタで `setupPresenceHistory_` を実行します。作成したシートのIDが保存され、URLが実行ログに表示されます。未設定のままこの関数を実行しなければ、シートへの履歴記録は行われません。ユーザーごとにタブが作られます。 |
 | `PRESENCE_OUTPUT_LANGUAGE` | 任意。新しい履歴と実行ログの言語を `en` または `ja` で指定します。管理画面からも変更できます。既定は `ja` です。 |
 
-`PRESENCE_USER_…`、`PRESENCE_STATE_…`、`PRESENCE_INVITE_…` はアプリが生成します。`PRESENCE_TOKEN_…` は旧方式との互換用です。
+`PRESENCE_USER_…`、`PRESENCE_STATE_…`、`PRESENCE_INVITE_…` はアプリが生成します。
 
 ## 2. iPhoneを登録する
 
@@ -54,9 +54,8 @@ SwitchBotアプリの **プロフィール → 設定 → 開発者向けオプ�
 | `SWITCHBOT_TOKEN` / `SWITCHBOT_SECRET` | SwitchBotアプリで取得した認証情報。 |
 | `SWITCHBOT_FIRST_HOME_SCENE_NAME` | SwitchBotアプリで作成した帰宅用シーン名。 |
 | `SWITCHBOT_ALL_AWAY_SCENE_NAME` | SwitchBotアプリで作成した外出用シーン名。 |
-| `SWITCHBOT_FIRST_HOME_SCENE_ID` / `SWITCHBOT_ALL_AWAY_SCENE_ID` | 旧設定との互換用。対応するシーン名が未設定の場合に利用します。 |
 
-シーン名と旧設定のシーンIDを両方空欄にすると、そのイベントではSwitchBotを呼び出しません。
+シーン名を空欄にすると、そのイベントではSwitchBotを呼び出しません。
 
 `checkSwitchBotPresenceScenes` で、実行せずに登録名と照合できます。
 

@@ -18,7 +18,7 @@ Record arrivals and departures from iPhone Shortcuts. A household action runs wh
 | `PRESENCE_HISTORY_SPREADSHEET_ID` | Optional. Use a Google spreadsheet you can edit. Copy the ID between `/d/` and the next slash in its URL. To create and link a new spreadsheet automatically, leave this unset and run `setupPresenceHistory_` in the Apps Script editor as the project owner. It saves the new ID and logs the spreadsheet URL. If you leave it unset and skip this function, no spreadsheet history is recorded. Each user has a separate tab. |
 | `PRESENCE_OUTPUT_LANGUAGE` | Optional. Set `en` or `ja` for new history entries and application logs. You can also change it in the admin page. The default is `ja`. |
 
-The app manages `PRESENCE_USER_…`, `PRESENCE_STATE_…`, and `PRESENCE_INVITE_…`. `PRESENCE_TOKEN_…` is for legacy compatibility.
+The app manages `PRESENCE_USER_…`, `PRESENCE_STATE_…`, and `PRESENCE_INVITE_…`.
 
 ## 2. Enroll an iPhone
 
@@ -54,9 +54,8 @@ Get a token and secret from **Profile → Settings → Developer Options** in th
 | `SWITCHBOT_TOKEN` / `SWITCHBOT_SECRET` | Credentials from the SwitchBot app. |
 | `SWITCHBOT_FIRST_HOME_SCENE_NAME` | The exact name of the scene for the first arrival. |
 | `SWITCHBOT_ALL_AWAY_SCENE_NAME` | The exact name of the scene for the last departure. |
-| `SWITCHBOT_FIRST_HOME_SCENE_ID` / `SWITCHBOT_ALL_AWAY_SCENE_ID` | Legacy scene IDs. Each is used when its corresponding scene name is unset. |
 
-Leave both the scene name and the legacy scene ID blank to skip SwitchBot for that event.
+Leave the scene name blank to skip SwitchBot for that event.
 
 Run `checkSwitchBotPresenceScenes` in the Apps Script editor to check the names without running the scenes.
 
