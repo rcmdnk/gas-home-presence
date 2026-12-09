@@ -35,28 +35,10 @@ Create home and away routines in the Alexa app. This integration uses an unoffic
 
 | Script property | Value |
 | --- | --- |
-| `ALEXA_REFRESH_TOKEN` | The CLI's `refreshToken` value. |
+| `ALEXA_REFRESH_TOKEN` | [Alexa credential setup and diagnostics](https://github.com/rcmdnk/gas-alexa-check/blob/main/README.md) |
 | `ALEXA_HOME_ROUTINE` | The exact name of the routine to run when the first person comes home. |
 | `ALEXA_AWAY_ROUTINE` | The exact name of the routine to run when the last person leaves. |
 | `ALEXA_ECHO_NAME` | Set the Echo device name from the Alexa app if a routine requires an explicit Echo. |
-
-#### Get the Alexa refresh token
-
-On a computer with Git and a supported Node.js LTS release (for example, Node.js 24), run these commands in PowerShell or a terminal. The CLI starts a local Amazon sign-in proxy for a Japanese account.
-
-```sh
-git clone https://github.com/adn77/alexa-cookie-cli.git
-cd alexa-cookie-cli
-npm ci --omit=dev
-node ./alexa-cookie-cli.js -p amazon.co.jp -b amazon.co.jp -a ja_JP -L ja-JP -B 127.0.0.1 -P 18080
-```
-
-1. Keep the terminal open. In a browser on the same computer, open the address printed by the CLI, normally `http://127.0.0.1:18080/`.
-2. Sign in with the Amazon Japan account that owns the Alexa routines and complete any verification prompts.
-3. Copy the value after `refreshToken:` in the terminal output. Paste that value into the Apps Script **Project Settings → Script properties** entry named `ALEXA_REFRESH_TOKEN`. Keep the token private.
-4. Set the routine names exactly as shown in the Alexa app. Run `alexaCheckRoutines` from the Apps Script editor and check the execution log for the routine names.
-
-If the Windows executable fails with a V8 bytecode error, use the Node.js commands above. If the local page does not open, verify that the CLI is still running and use the port it printed. If sign-in finishes but the CLI prints no token, see the [Amazon Japan sign-in example](https://zenn.dev/ai_daigakusei/articles/alexa-speak-from-pc-japan).
 
 Leave a routine name blank to skip Alexa for that event.
 
@@ -64,12 +46,10 @@ Run `alexaCheckRoutines` in the Apps Script editor to verify the connection and 
 
 ## 4. Configure SwitchBot scenes (optional)
 
-Get a token and secret from **Profile → Settings → Developer Options** in the SwitchBot app. See the [SwitchBot API documentation](https://github.com/OpenWonderLabs/SwitchBotAPI) for how to reveal Developer Options.
-
 | Script property | Value |
 | --- | --- |
 | `SWITCHBOT_ENABLED` | Set to `true` to enable. Leave unset or use `false` to disable. |
-| `SWITCHBOT_TOKEN` / `SWITCHBOT_SECRET` | Credentials from the SwitchBot app. |
+| `SWITCHBOT_TOKEN` / `SWITCHBOT_SECRET` | [SwitchBot credential setup and diagnostics](https://github.com/rcmdnk/gas-switchbot-check/blob/main/README.md) |
 | `SWITCHBOT_FIRST_HOME_SCENE_NAME` | The exact name of the scene for the first arrival. |
 | `SWITCHBOT_ALL_AWAY_SCENE_NAME` | The exact name of the scene for the last departure. |
 
