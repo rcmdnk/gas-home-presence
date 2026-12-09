@@ -1,0 +1,211 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <base target="_top">
+  <meta charset="utf-8">
+  <meta name="referrer" content="no-referrer">
+  <style>
+    :root {
+      color-scheme: light dark;
+      --background: #f4f7f3; --panel: #fff; --ink: #172925; --muted: #46615a;
+      --line: #d9e3dc; --action: #116250; --action-ink: #fff; --danger: #a72638;
+      font: 16px/1.55 system-ui, sans-serif;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --background: #111b19; --panel: #1b2926; --ink: #eff7f2; --muted: #b7cfc4;
+        --line: #384c43; --action: #98dec0; --action-ink: #142f25; --danger: #ffb3bd;
+      }
+    }
+    * { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+    body { margin: 0; color: var(--ink); background: var(--background); }
+    main { max-width: 29rem; margin: auto; padding: 1.8rem 1rem 3rem; }
+    section, details { border: 1px solid var(--line); border-radius: 1rem; padding: 1rem; background: var(--panel); margin-bottom: .8rem; }
+    h1 { font-size: 1.55rem; margin: 0 0 1rem; letter-spacing: -.045em; }
+    h2 { font-size: 1.07rem; margin: 0 0 .45rem; }
+    p { margin: 0 0 .6rem; color: var(--muted); }
+    li { margin-bottom: .38rem; }
+    ol { margin: .45rem 0 0; padding-left: 1.3rem; }
+    a.button, button { display: inline-flex; align-items: center; min-height: 44px; padding: .5rem .76rem;
+      border: 1px solid var(--line); border-radius: .65rem; background: var(--panel); color: var(--ink);
+      font: inherit; font-weight: 650; text-decoration: none; cursor: pointer; }
+    a.primary { background: var(--action); color: var(--action-ink); border-color: var(--action); }
+    summary { cursor: pointer; font-weight: 650; }
+    label { display: block; font-weight: 650; margin-top: .7rem; }
+    input { width: 100%; font: inherit; color: var(--ink); background: var(--background); padding: .5rem; border: 1px solid var(--line); border-radius: .6rem; }
+    .danger { color: var(--danger); }
+    button.primary { background: var(--action); color: var(--action-ink); border-color: var(--action); }
+    button:disabled { opacity: .55; cursor: default; }
+    .value { display: flex; align-items: center; gap: .5rem; }
+    .value input { flex: 1; min-width: 0; min-height: 44px; }
+    .value button { flex: 0 0 auto; }
+    .copy-status { min-height: 1.5em; margin: .45rem 0 0; font-size: .9rem; }
+    .setup-card { margin-bottom: .8rem; }
+    .setup-card:last-child { margin-bottom: 0; }
+    :focus-visible { outline: 3px solid var(--action); outline-offset: 2px; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>{{invite.title}}</h1>
+    <p id="status" role="status" aria-live="polite">{{invite.loading}}</p>
+    <div id="invitation" hidden>
+      <section>
+        <h2>{{invite.getSettingsTitle}}</h2>
+        <p>{{invite.oneTimeHelp}}</p>
+        <button id="claim" type="button" class="primary">{{invite.getSettings}}</button>
+      </section>
+      <div id="setup" hidden>
+        <section>
+          <h2>{{invite.automationTitle}}</h2>
+          <p><strong>{{invite.radiusHeading}}</strong> {{invite.radiusHelp}}</p>
+          <p>{{invite.openAutomationPrefix}}<strong>{{invite.automationTab}}</strong>{{invite.openAutomationSuffix}}</p>
+          <a class="button" href="shortcuts://" target="_top">{{invite.openShortcuts}}</a>
+          <ol>
+            <li>{{invite.arrivePrefix}}<strong>{{invite.arriveMenu}}</strong>{{invite.arriveLocation}}<strong>{{invite.runImmediately}}</strong>{{invite.arriveSuffix}}</li>
+            <li><strong>{{invite.getContents}}</strong>{{invite.actionHelp}}<strong>{{invite.arriveUrlInline}}</strong>{{invite.pasteUrl}}</li>
+            <li>{{invite.requestPrefix}}<strong>{{invite.requestMethod}}</strong>{{invite.requestFields}} <code>deviceKey</code>{{invite.valuePrefix}}<strong>{{invite.deviceKeyInline}}</strong>{{invite.saveSettings}}</li>
+            <li>{{invite.leavePrefix}}<strong>{{invite.leaveMenu}}</strong>{{invite.leaveHelp}}<strong>{{invite.leaveUrlInline}}</strong>{{invite.leaveSuffix}}</li>
+          </ol>
+        </section>
+        <section>
+          <div class="setup-card">
+            <label for="home-url">{{invite.arriveUrl}}</label>
+            <div class="value"><input id="home-url" type="text" readonly><button data-copy="home-url" type="button" aria-label="{{invite.copyArrive}}">{{invite.copy}}</button></div>
+          </div>
+          <div class="setup-card">
+            <label for="away-url">{{invite.leaveUrl}}</label>
+            <div class="value"><input id="away-url" type="text" readonly><button data-copy="away-url" type="button" aria-label="{{invite.copyLeave}}">{{invite.copy}}</button></div>
+          </div>
+          <div class="setup-card">
+            <label for="device-key">{{invite.deviceKey}}</label>
+            <div class="value"><input id="device-key" type="text" readonly autocomplete="off"><button data-copy="device-key" type="button" aria-label="{{invite.copyDeviceKey}}">{{invite.copy}}</button></div>
+          </div>
+          <p id="copy-status" role="status" class="copy-status"></p>
+        </section>
+        <section>
+          <h2>{{invite.currentTitle}}</h2>
+          <p>{{invite.currentHelp}}</p>
+        </section>
+      </div>
+      <details id="template" hidden>
+        <summary>{{invite.useTemplate}}</summary>
+        <p style="margin-top:.6rem">{{invite.templateHelp}}</p>
+        <a id="install" class="button" target="_blank" rel="noopener noreferrer">{{invite.addShortcut}}</a>
+        <a id="configure" class="button primary">{{invite.enrollDevice}}</a>
+      </details>
+    </div>
+  </main>
+  <script>
+    (() => {
+      'use strict';
+      const byId = id => document.getElementById(id);
+      const validEndpoint = 'https://script.google.com/macros/s/';
+      const idPattern = /^[A-Za-z0-9_-]{1,64}$/;
+      const hexPattern = /^[0-9a-f]{64}$/;
+      const templatePattern = /^https:\/\/www\.icloud\.com\/shortcuts\/[0-9a-f]{32}$/i;
+
+      function message(text, error = false) {
+        const element = byId('status');
+        element.textContent = text;
+        element.classList.toggle('danger', error);
+      }
+
+      function gas(method, body) {
+        return new Promise((resolve, reject) => {
+          const runner = google.script.run.withSuccessHandler(resolve).withFailureHandler(reject);
+          if (method === 'settings') runner.presenceWebInviteSettings();
+          if (method === 'enroll') runner.presenceWebEnroll(body);
+        });
+      }
+
+      function shortcutLink(name, payload) {
+        const link = new URL('shortcuts://run-shortcut');
+        link.searchParams.set('name', name);
+        link.searchParams.set('input', 'text');
+        link.searchParams.set('text', JSON.stringify(payload));
+        return link.href;
+      }
+
+      async function load(location) {
+        const fields = new URLSearchParams((location.hash || '').replace(/^#/, ''));
+        const personId = fields.get('id') || '';
+        const ticket = fields.get('ticket') || '';
+        if (!idPattern.test(personId) || !hexPattern.test(ticket)) {
+          message({{js:invite.invalidInvite}}, true);
+          return;
+        }
+        const settings = await gas('settings');
+        const endpoint = settings.endpoint;
+        if (typeof endpoint !== 'string' || !endpoint.startsWith(validEndpoint) ||
+            !/^[A-Za-z0-9_-]+\/exec$/.test(endpoint.slice(validEndpoint.length))) {
+          message({{js:invite.invalidEndpoint}}, true);
+          return;
+        }
+        byId('invitation').hidden = false;
+        if (templatePattern.test(settings.shortcutURL || '')) {
+          byId('install').href = settings.shortcutURL;
+          byId('configure').href = shortcutLink(settings.shortcutName,
+            { action: 'enroll', endpoint, personId, ticket });
+          byId('template').hidden = false;
+        }
+        message('');
+        byId('claim').addEventListener('click', async () => {
+          const button = byId('claim');
+          button.disabled = true;
+          button.textContent = {{js:invite.contacting}};
+          try {
+            const result = await gas('enroll', { personId, ticket });
+            if (!result.ok) {
+              message(result.error === 'invite_invalid'
+                ? {{js:invite.expired}}
+                : {{js:invite.enrollmentFailed}}, true);
+              button.disabled = false;
+              button.textContent = {{js:invite.getSettings}};
+              return;
+            }
+            const enrollment = result.enrollment;
+            byId('device-key').value = enrollment.personId + '.' + enrollment.token;
+            for (const [elementId, state] of [['home-url', 'home'], ['away-url', 'away']]) {
+              const url = new URL(endpoint);
+              url.searchParams.set('shortcut', state);
+              byId(elementId).value = url.href;
+            }
+            byId('setup').hidden = false;
+            byId('template').hidden = true;
+            button.textContent = {{js:invite.received}};
+            document.getElementById('presence-language').hidden = true;
+            message('');
+          } catch (error) {
+            button.disabled = false;
+            button.textContent = {{js:invite.getSettings}};
+            message({{js:invite.connectionFailed}}, true);
+          }
+        });
+        for (const input of document.querySelectorAll('input[readonly]')) {
+          input.addEventListener('focus', () => input.select());
+        }
+        for (const button of document.querySelectorAll('[data-copy]')) {
+          button.addEventListener('click', () => copyValue(byId(button.dataset.copy)));
+        }
+      }
+
+      function copyValue(input) {
+        input.focus();
+        input.select();
+        input.setSelectionRange(0, input.value.length);
+        let copied = false;
+        try { copied = document.execCommand('copy'); } catch (error) {}
+        byId('copy-status').textContent = copied
+          ? {{js:invite.copied}}
+          : {{js:invite.copyHint}};
+      }
+
+      google.script.url.getLocation(location => {
+        load(location).catch(() => message({{js:invite.connectionFailed}}, true));
+      });
+    })();
+  </script>
+</body>
+</html>
