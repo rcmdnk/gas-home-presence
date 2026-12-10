@@ -2,27 +2,34 @@ const DAILY_PRESENCE_TAB = 'Daily Presence';
 const DAILY_PRESENCE_COLUMNS = ['Date', 'User', 'Hours Home'];
 const DAILY_PRESENCE_HANDLER = 'refreshDailyPresenceReport';
 
-function installDailyPresenceReport() {
-  const reportUrl = refreshDailyPresenceReport();
-  if (!ScriptApp.getProjectTriggers().some(trigger => trigger.getHandlerFunction() === DAILY_PRESENCE_HANDLER)) {
-    ScriptApp.newTrigger(DAILY_PRESENCE_HANDLER).timeBased().everyHours(1).create();
-  }
-  return reportUrl;
+// Keep this handler to retire the hourly trigger on installations that already have one.
+function refreshDailyPresenceReport() {
+  removeLegacyPresenceReportTriggers_();
+  const props = PropertiesService.getScriptProperties().getProperties();
+  if (!props[PRESENCE_HISTORY_PROPERTY]) return;
+  const result = withPresenceLock_(() => {
+    const spreadsheet = SpreadsheetApp.openById(props[PRESENCE_HISTORY_PROPERTY]);
+    const chart = updateDailyPresenceReport_(spreadsheet, presenceRoster_(props), Date.now());
+    updatePresenceGuideChartLink_(spreadsheet, chart, presenceOutputLanguage_(props[PRESENCE_OUTPUT_LANGUAGE]));
+    return { ok: true };
+  });
+  if (!result.ok) throw new Error(result.error);
 }
 
-function refreshDailyPresenceReport() {
-  const props = PropertiesService.getScriptProperties().getProperties();
-  const spreadsheetId = props[PRESENCE_HISTORY_PROPERTY];
-  if (!spreadsheetId) throw new Error('Set up presence history before creating the daily report.');
-  const spreadsheet = SpreadsheetApp.openById(spreadsheetId);
+function removeLegacyPresenceReportTriggers_() {
+  ScriptApp.getProjectTriggers()
+    .filter(trigger => trigger.getHandlerFunction() === DAILY_PRESENCE_HANDLER)
+    .forEach(trigger => ScriptApp.deleteTrigger(trigger));
+}
+
+function updateDailyPresenceReport_(spreadsheet, members, now) {
   const timeZone = spreadsheet.getSpreadsheetTimeZone();
-  const now = Date.now();
   const labels = Object.fromEntries(['en', 'ja'].flatMap(language => [
     [presenceText_('presence.historyHome', language), true],
     [presenceText_('presence.historyAway', language), false],
   ]));
   const rows = [];
-  for (const member of presenceRoster_(props).values()) {
+  for (const member of members.values()) {
     const source = spreadsheet.getSheetByName(member.personId);
     if (!source || source.getLastRow() < 2) continue;
     const events = source.getRange(2, 1, source.getLastRow() - 1, 2).getValues()
@@ -55,10 +62,12 @@ function refreshDailyPresenceReport() {
     report.getRange(2, 1, rows.length, 1).setNumberFormat('yyyy-mm-dd');
     report.getRange(2, 3, rows.length, 1).setNumberFormat('0.00');
   }
+  const chart = ensurePresenceChart_(spreadsheet);
+  const selected = chart.getRange('B1');
+  if (!selected.getValue() && rows.length) selected.setValue(/^[=+@-]/.test(rows[0][1]) ? "'" + rows[0][1] : rows[0][1]);
   SpreadsheetApp.flush();
-  const url = spreadsheet.getUrl() + '#gid=' + report.getSheetId();
-  console.info('Daily presence report: ' + url);
-  return url;
+  return chart;
+
 }
 
 function dailyPresenceTotals_(events, now, timeZone) {
@@ -91,4 +100,56 @@ function dailyPresenceTotals_(events, now, timeZone) {
     dayStart = nextStart;
   }
   return totals;
+}
+
+function ensurePresenceChart_(spreadsheet) {
+  const existing = spreadsheet.getSheetByName('Presence Chart') || spreadsheet.getSheetByName('在宅時間グラフ');
+  if (existing) {
+    const end = existing.getRange('B3');
+    if (end.getFormula() === '=TODAY()-1') end.setFormula('=TODAY()');
+    return existing;
+  }
+
+  const chart = spreadsheet.insertSheet('Presence Chart');
+  chart.getRange('A1:A4').setValues([['User'], ['Start date'], ['End date'], ['Date']]);
+  chart.getRange('B2:B4').setValues([['=TODAY()-29'], ['=TODAY()'], ['Hours at home']]);
+  chart.getRange('B2:B3').setNumberFormat('yyyy-mm-dd');
+  chart.getRange('A5:A').setNumberFormat('yyyy-mm-dd');
+  chart.getRange('B5:B').setNumberFormat('0.00');
+  chart.getRange('O1').setFormula("=IFNA(SORT(UNIQUE(FILTER('Daily Presence'!B2:B,'Daily Presence'!B2:B<>\"\"))),\"\")");
+  chart.getRange('B1').setDataValidation(SpreadsheetApp.newDataValidation()
+    .requireValueInRange(chart.getRange('O1:O'), true).setAllowInvalid(false).build());
+  chart.getRange('A5').setFormula("=IFNA(SORT(FILTER({'Daily Presence'!A2:A,'Daily Presence'!C2:C},'Daily Presence'!B2:B=B1,'Daily Presence'!A2:A>=B2,'Daily Presence'!A2:A<=B3),1,TRUE),\"\")");
+  chart.setColumnWidths(1, 2, 150);
+  chart.hideColumns(15);
+  chart.setFrozenRows(4);
+  chart.insertChart(chart.newChart().asColumnChart()
+    .addRange(chart.getRange('A4:B')).setNumHeaders(1).setPosition(5, 4, 0, 0)
+    .setOption('title', 'Daily time at home')
+    .setOption('hAxis', { title: 'Date' })
+    .setOption('vAxis', { title: 'Hours at home', viewWindow: { min: 0, max: 24 } })
+    .setOption('legend', { position: 'none' }).build());
+  return chart;
+}
+
+function updatePresenceGuideChartLink_(spreadsheet, chart, language) {
+  let guide = spreadsheet.getSheetByName(presenceText_('presence.historyGuide', language)) ||
+    spreadsheet.getSheetByName(presenceText_('presence.historyGuide', language === 'ja' ? 'en' : 'ja'));
+  if (!guide) {
+    guide = spreadsheet.insertSheet(presenceText_('presence.historyGuide', language));
+    guide.appendRow([presenceText_('presence.historyGuideText', language)]);
+  }
+  const gid = '#gid=' + chart.getSheetId();
+  const last = guide.getLastRow();
+  const formulas = last ? guide.getRange(1, 2, last, 1).getFormulas() : [];
+  for (const [index, [formula]] of formulas.entries()) {
+    if (/^=HYPERLINK\("https:\/\/datastudio\.google\.com\//i.test(formula) &&
+        guide.getRange(index + 1, 1).getValue() === '日別の在宅時間') {
+      guide.getRange(index + 1, 1, 1, 2).clearContent();
+    }
+  }
+  if (formulas.some(([formula]) => formula.includes(gid + '"'))) return;
+  guide.appendRow(language === 'ja'
+    ? ['在宅時間グラフ', '=HYPERLINK("' + gid + '","Sheets で見る")']
+    : ['Daily time at home', '=HYPERLINK("' + gid + '","Open chart")']);
 }

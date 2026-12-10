@@ -90,6 +90,7 @@ function receivePresenceShortcut_(store, state, deviceKey) {
     if (result.trigger) {
       console.info(presenceText_('presence.trigger', language), result.trigger);
     }
+    let historySpreadsheet;
     const spreadsheetId = props[PRESENCE_HISTORY_PROPERTY];
     if (spreadsheetId && result.updated && previous?.state !== state) {
       try {
@@ -98,6 +99,7 @@ function receivePresenceShortcut_(store, state, deviceKey) {
         sheet.appendRow([new Date(at), state === 'home' ? presenceText_("presence.historyHome", language) : presenceText_("presence.historyAway", language)]);
         SpreadsheetApp.flush();
         result.historyLogged = true;
+        historySpreadsheet = spreadsheet;
       } catch (error) {
         console.warn(presenceText_("presence.historyFailure", language), error.message);
         result.historyLogged = false;
@@ -124,6 +126,16 @@ function receivePresenceShortcut_(store, state, deviceKey) {
         }
       }
     }
+    if (historySpreadsheet) {
+      try {
+        const chart = updateDailyPresenceReport_(historySpreadsheet, members, at);
+        updatePresenceGuideChartLink_(historySpreadsheet, chart, language);
+        result.dailyReportUpdated = true;
+      } catch (error) {
+        console.warn('Daily presence report update failed:', error.message);
+        result.dailyReportUpdated = false;
+      }
+    }
     return { ok: true, ...result };
   });
 }
@@ -146,10 +158,13 @@ function setupPresenceHistory_() {
     for (const member of presenceRoster_(props).values()) {
       presenceHistorySheet_(spreadsheet, member, language);
     }
+    const chart = updateDailyPresenceReport_(spreadsheet, presenceRoster_(props), Date.now());
+    updatePresenceGuideChartLink_(spreadsheet, chart, language);
     SpreadsheetApp.flush();
     return { ok: true, url: spreadsheet.getUrl() };
   });
   if (!result.ok) throw new Error(result.error);
+  removeLegacyPresenceReportTriggers_();
   console.info(presenceOutputText_("presence.historyUrl"), result.url);
   return result.url;
 }
